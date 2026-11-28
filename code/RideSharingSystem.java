@@ -157,15 +157,18 @@ public class RideSharingSystem implements IRideSharingSystem {
         return count;
     }
 
-      // ==========================================
-    // 1. LOAD RIDES FROM CSV
-    // ==========================================
+     /*
+      Schedules every ride in the file, in file order.
+      Line layout: type,pickup,start,end,dropoff,driverId,riderIds
+      Returns the number of rides scheduled, or -1 if the file cannot be opened.
+     */
     @Override
     public int loadRidesFromCSV(String filePath) {
         if (filePath == null || filePath.trim().isEmpty()) {
             return -1;
         }
 
+        // Open the file separately so that a missing file returns -1
         BufferedReader br;
         try {
             br = new BufferedReader(new FileReader(filePath.trim()));
@@ -182,6 +185,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                     continue;
                 }
 
+                // A bad line is skipped without stopping the loading
                 try {
                     String[] parts = line.split(",");
                     if (parts.length < 7) {
@@ -204,6 +208,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                     IDateTime end = DateTime.parse(endStr);
                     ITimeSlot timeSlot = new TimeSlot(start, end);
 
+                    // Private rides have one rider ID; shared rides separate IDs with ';'
                     int rideId = -1;
                     if (type.equalsIgnoreCase("PRIVATE")) {
                         if (ridersPart.contains(";")) {
@@ -236,9 +241,11 @@ public class RideSharingSystem implements IRideSharingSystem {
         return loadedCount;
     }
 
-    // ==========================================
-    // 2. SCHEDULE PRIVATE RIDE
-    // ==========================================
+     /*
+      Schedules a ride for one rider.
+      Returns the new ride ID, or -1 if the input is invalid, the rider or driver
+      does not exist, or either of them has an overlapping ride.
+     */
     @Override
     public int schedulePrivateRide(String pickupLocation, String dropoffLocation,
                                    ITimeSlot timeSlot, int riderId, int driverId) {
@@ -254,10 +261,12 @@ public class RideSharingSystem implements IRideSharingSystem {
             return -1;
         }
 
+        // Slots compare as equal when they overlap, so findKey detects conflicts
         if (rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot)) {
             return -1;
         }
 
+        // The ID is consumed only after all checks pass
         int rideId = nextRideId;
         IRide ride = new PrivateRide(rideId, pickupLocation.trim(), dropoffLocation.trim(),
                 timeSlot, rider, driver);
@@ -270,9 +279,11 @@ public class RideSharingSystem implements IRideSharingSystem {
         return rideId;
     }
 
-    // ==========================================
-    // 3. SCHEDULE SHARED RIDE
-    // ==========================================
+    /*
+      Schedules a ride for two or more different riders.
+      All checks are done before any change, so a failed request changes nothing.
+      Returns the new ride ID, or -1.
+     */
     @Override
     public int scheduleSharedRide(String pickupLocation, String dropoffLocation,
                                   ITimeSlot timeSlot, int[] riderIds, int driverId) {
@@ -282,6 +293,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             return -1;
         }
 
+        // Reject duplicate rider IDs
         for (int i = 0; i < riderIds.length; i++) {
             for (int j = i + 1; j < riderIds.length; j++) {
                 if (riderIds[i] == riderIds[j]) {
@@ -290,11 +302,13 @@ public class RideSharingSystem implements IRideSharingSystem {
             }
         }
 
+        // The driver must exist and be free
         IDriver driver = searchDriverById(driverId);
         if (driver == null || driver.getSchedule().findKey(timeSlot)) {
             return -1;
         }
 
+        // Every rider must exist and be free
         IRider[] riders = new IRider[riderIds.length];
         for (int i = 0; i < riderIds.length; i++) {
             IRider r = searchRiderById(riderIds[i]);
@@ -304,6 +318,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             riders[i] = r;
         }
 
+        // All checks passed: create the ride and update every schedule
         int rideId = nextRideId;
         SharedRide ride = new SharedRide(rideId, pickupLocation.trim(), dropoffLocation.trim(),
                 timeSlot, driver);
@@ -320,9 +335,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         return rideId;
     }
 
-    // ==========================================
-    // 4. CANCEL RIDE
-    // ==========================================
+     /*
+      Deletes a ride from the schedules of its driver and riders and from the
+      ride indexes. Returns false if there is no ride with this ID.
+     */
     @Override
     public boolean cancelRide(int rideId) {
         IRide ride = searchRideById(rideId);
@@ -330,11 +346,13 @@ public class RideSharingSystem implements IRideSharingSystem {
             return false;
         }
 
+        // Free the time slot in the driver's schedule
         IDriver driver = ride.getDriver();
         if (driver != null) {
             driver.getSchedule().removeKey(ride.getTimeSlot());
         }
 
+        // Free the time slot in the schedule of each rider
         if (ride instanceof PrivateRide) {
             IRider rider = ((PrivateRide) ride).getRider();
             if (rider != null) {
@@ -361,9 +379,9 @@ public class RideSharingSystem implements IRideSharingSystem {
         return true;
     }
 
-    // ==========================================
-    // 5. SEARCH RIDES BY PICKUP LOCATION
-    // ==========================================
+     /*
+      Returns the rides from this pickup location, sorted by ride ID.
+     */
     @Override
     public LinkedList<IRide> searchRidesByPickupLocation(String pickupLocation) {
         LinkedList<IRide> result = new LinkedList<IRide>();
@@ -383,15 +401,17 @@ public class RideSharingSystem implements IRideSharingSystem {
         return result;
     }
 
-    // ==========================================
-    // 6. SEARCH RIDES BY RIDER NAME
-    // ==========================================
+     /*
+      Returns the rides of every rider with this full name,
+      each ride once, sorted by ride ID.
+     */
     @Override
     public LinkedList<IRide> searchRidesByRiderName(String riderName) {
         if (riderName == null || riderName.trim().isEmpty()) {
             return new LinkedList<IRide>();
         }
 
+        // Temporary BST keyed by ride ID: removes duplicates and keeps the order
         BST<Integer, IRide> uniqueSortedRides = new BST<Integer, IRide>();
         LinkedList<IRider> matchingRiders = searchRidersByName(riderName.trim());
 
@@ -426,9 +446,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         return uniqueSortedRides.inOrder();
     }
 
-    // ==========================================
-    // 7. SEARCH RIDES BY PICKUP TIME RANGE
-    // ==========================================
+     /*
+      Returns the rides whose pickup time is between from and to (inclusive),
+      sorted by pickup time, then ride ID.
+     */
     @Override
     public LinkedList<IRide> searchRidesByPickupTimeRange(IDateTime from, IDateTime to) {
         LinkedList<IRide> result = new LinkedList<IRide>();
@@ -441,6 +462,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             return result;
         }
 
+        // Each result is the inner tree of rides that share one pickup time
         LinkedList<IBST<Integer, IRide>> matchingBuckets = timeIndex.rangeSearch(from, to);
         if (matchingBuckets != null && !matchingBuckets.empty()) {
             matchingBuckets.findFirst();
@@ -470,9 +492,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         return result;
     }
 
-    // ==========================================
-    // 8. GET SHARED RIDE PARTICIPANTS
-    // ==========================================
+     /*
+      Returns the participants of a shared ride, sorted by rider ID.
+      The list is empty if the ID is not a shared ride.
+     */
     @Override
     public LinkedList<IRider> getSharedRideParticipants(int rideId) {
         IRide ride = searchRideById(rideId);
@@ -484,9 +507,9 @@ public class RideSharingSystem implements IRideSharingSystem {
         return (participants != null) ? participants : new LinkedList<IRider>();
     }
 
-    // ==========================================
-    // 9. GET ALL RIDES ALPHABETICALLY
-    // ==========================================
+     /*
+      Returns all rides alphabetically by pickup location (ties by ride ID).
+     */
     @Override
     public LinkedList<IRide> getAllRidesAlphabetically() {
         LinkedList<IRide> result = new LinkedList<IRide>();
@@ -496,6 +519,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             return result;
         }
 
+        // In-order over locations, then in-order over ride IDs: no sorting needed
         LinkedList<IBST<Integer, IRide>> innerTrees = locationIndex.inOrder();
         if (innerTrees != null && !innerTrees.empty()) {
             innerTrees.findFirst();
@@ -525,9 +549,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         return result;
     }
 
-    // ==========================================
-    // 10. FIND AVAILABLE DRIVERS
-    // ==========================================
+     /*
+      Returns the drivers of this vehicle type who are free during the time slot,
+      sorted by ID.
+     */
     @Override
     public LinkedList<IDriver> findAvailableDrivers(ITimeSlot timeSlot, VehicleType vehicleType) {
         LinkedList<IDriver> result = new LinkedList<IDriver>();
@@ -540,6 +565,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             return result;
         }
 
+        // Only drivers of the requested type are checked
         IBST<Integer, IDriver> innerDrivers = vehicleIndex.retrieve();
         LinkedList<IDriver> driversByType = (innerDrivers != null) ? innerDrivers.inOrder() : null;
         if (driversByType != null && !driversByType.empty()) {
@@ -561,7 +587,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         return result;
     }
 
-    // ==================== Ride index helpers ====================
+    // Helper methods for the three ride indexes
 
     // Returns the ride with this ID, or null if there is none.
     private IRide searchRideById(int rideId) {
