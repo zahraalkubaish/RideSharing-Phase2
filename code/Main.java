@@ -1,405 +1,377 @@
-{
-  "nbformat": 4,
-  "nbformat_minor": 0,
-  "metadata": {
-    "colab": {
-      "provenance": []
-    },
-    "kernelspec": {
-      "name": "python3",
-      "display_name": "Python 3"
-    },
-    "language_info": {
-      "name": "python"
+import java.util.Scanner;
+
+public class Main {
+
+    private static final Scanner scanner = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        IRideSharingSystem system = new RideSharingSystem();
+
+        // 1. Load the three CSV files in the required order
+        int ridersLoaded = system.loadRidersFromCSV("riders_100.csv");
+        int driversLoaded = system.loadDriversFromCSV("drivers_30.csv");
+        int ridesLoaded = system.loadRidesFromCSV("rides_40.csv");
+
+        System.out.println("Loaded riders: " + ridersLoaded);
+        System.out.println("Loaded drivers: " + driversLoaded);
+        System.out.println("Loaded rides: " + ridesLoaded);
+
+        // 2. Interactive menu loop
+        int choice;
+        do {
+            printMenu();
+            choice = readInt("Enter your choice: ");
+
+            switch (choice) {
+                case 1:
+                    listAllRiders(system);
+                    break;
+                case 2:
+                    searchRiderById(system);
+                    break;
+                case 3:
+                    searchRidersByHomeCity(system);
+                    break;
+                case 4:
+                    listAllRidesAlphabetically(system);
+                    break;
+                case 5:
+                    showSchedule(system);
+                    break;
+                case 6:
+                    showIndexStats(system);
+                    break;
+                case 7:
+                    addRider(system);
+                    break;
+                case 8:
+                    searchRidesByTimeRange(system);
+                    break;
+                case 9:
+                    findAvailableDrivers(system);
+                    break;
+                case 10:
+                    addRide(system);
+                    break;
+                case 11:
+                    cancelRide(system);
+                    break;
+                case 12:
+                    removeRider(system);
+                    break;
+                case 0:
+                    System.out.println("Exiting the program. Goodbye!");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please enter a number between 0 and 12.");
+            }
+        } while (choice != 0);
+
+        scanner.close();
     }
-  },
-  "cells": [
-    {
-      "cell_type": "code",
-      "source": [
-        "import java.util.Scanner;\n",
-        "\n",
-        "public class Main {\n",
-        "\n",
-        "    private static final Scanner scanner = new Scanner(System.in);\n",
-        "\n",
-        "    public static void main(String[] args) {\n",
-        "        IRideSharingSystem system = new RideSharingSystem();\n",
-        "\n",
-        "        // 1. Load the three CSV files in the required order\n",
-        "        int ridersLoaded = system.loadRidersFromCSV(\"riders_100.csv\");\n",
-        "        int driversLoaded = system.loadDriversFromCSV(\"drivers_30.csv\");\n",
-        "        int ridesLoaded = system.loadRidesFromCSV(\"rides_40.csv\");\n",
-        "\n",
-        "        System.out.println(\"Loaded riders: \" + ridersLoaded);\n",
-        "        System.out.println(\"Loaded drivers: \" + driversLoaded);\n",
-        "        System.out.println(\"Loaded rides: \" + ridesLoaded);\n",
-        "\n",
-        "        // 2. Interactive menu loop\n",
-        "        int choice;\n",
-        "        do {\n",
-        "            printMenu();\n",
-        "            choice = readInt(\"Enter your choice: \");\n",
-        "\n",
-        "            switch (choice) {\n",
-        "                case 1:\n",
-        "                    listAllRiders(system);\n",
-        "                    break;\n",
-        "                case 2:\n",
-        "                    searchRiderById(system);\n",
-        "                    break;\n",
-        "                case 3:\n",
-        "                    searchRidersByHomeCity(system);\n",
-        "                    break;\n",
-        "                case 4:\n",
-        "                    listAllRidesAlphabetically(system);\n",
-        "                    break;\n",
-        "                case 5:\n",
-        "                    showSchedule(system);\n",
-        "                    break;\n",
-        "                case 6:\n",
-        "                    showIndexStats(system);\n",
-        "                    break;\n",
-        "                case 7:\n",
-        "                    addRider(system);\n",
-        "                    break;\n",
-        "                case 8:\n",
-        "                    searchRidesByTimeRange(system);\n",
-        "                    break;\n",
-        "                case 9:\n",
-        "                    findAvailableDrivers(system);\n",
-        "                    break;\n",
-        "                case 10:\n",
-        "                    addRide(system);\n",
-        "                    break;\n",
-        "                case 11:\n",
-        "                    cancelRide(system);\n",
-        "                    break;\n",
-        "                case 12:\n",
-        "                    removeRider(system);\n",
-        "                    break;\n",
-        "                case 0:\n",
-        "                    System.out.println(\"Exiting the program. Goodbye!\");\n",
-        "                    break;\n",
-        "                default:\n",
-        "                    System.out.println(\"Invalid choice. Please enter a number between 0 and 12.\");\n",
-        "            }\n",
-        "        } while (choice != 0);\n",
-        "\n",
-        "        scanner.close();\n",
-        "    }\n",
-        "\n",
-        "    private static void printMenu() {\n",
-        "        System.out.println(\"\\n==================== COMMAND-LINE MENU ====================\");\n",
-        "        System.out.println(\"1. List all riders\");\n",
-        "        System.out.println(\"2. Search for a rider by ID + key comparisons\");\n",
-        "        System.out.println(\"3. Search for riders by home city\");\n",
-        "        System.out.println(\"4. List all rides alphabetically by pickup location\");\n",
-        "        System.out.println(\"5. Show rider or driver schedule\");\n",
-        "        System.out.println(\"6. Show index sizes and heights\");\n",
-        "        System.out.println(\"7. Add a rider\");\n",
-        "        System.out.println(\"8. Search rides by pickup time range\");\n",
-        "        System.out.println(\"9. Find available drivers\");\n",
-        "        System.out.println(\"10. Add a private or shared ride\");\n",
-        "        System.out.println(\"11. Cancel a ride\");\n",
-        "        System.out.println(\"12. Remove a rider\");\n",
-        "        System.out.println(\"0. Exit the program\");\n",
-        "        System.out.println(\"===========================================================\");\n",
-        "    }\n",
-        "\n",
-        "    // 1. List all riders\n",
-        "    private static void listAllRiders(IRideSharingSystem system) {\n",
-        "        LinkedList<IRider> riders = system.getAllRiders();\n",
-        "        printLinkedList(riders);\n",
-        "    }\n",
-        "\n",
-        "    // 2. Search for a rider by ID and show the number of key comparisons\n",
-        "    private static void searchRiderById(IRideSharingSystem system) {\n",
-        "        int id = readInt(\"Enter Rider ID: \");\n",
-        "        IRider rider = system.searchRiderById(id);\n",
-        "        int comparisons = system.nbKeyCompRiderById(id);\n",
-        "\n",
-        "        if (rider != null) {\n",
-        "            System.out.println(rider);\n",
-        "        } else {\n",
-        "            System.out.println(\"No rider found with ID \" + id + \".\");\n",
-        "        }\n",
-        "        System.out.println(\"Key comparisons: \" + comparisons);\n",
-        "    }\n",
-        "\n",
-        "    // 3. Search for riders by home city\n",
-        "    private static void searchRidersByHomeCity(IRideSharingSystem system) {\n",
-        "        System.out.print(\"Enter home city: \");\n",
-        "        String city = scanner.nextLine().trim();\n",
-        "        LinkedList<IRider> riders = system.searchRidersByHomeCity(city);\n",
-        "        printLinkedList(riders);\n",
-        "    }\n",
-        "\n",
-        "    // 4. List all rides alphabetically by pickup location\n",
-        "    private static void listAllRidesAlphabetically(IRideSharingSystem system) {\n",
-        "        LinkedList<IRide> rides = system.getAllRidesAlphabetically();\n",
-        "        printLinkedList(rides);\n",
-        "    }\n",
-        "\n",
-        "    // 5. Show the schedule of a rider or a driver in time order\n",
-        "    private static void showSchedule(IRideSharingSystem system) {\n",
-        "        int type = readInt(\"Show schedule for (1) Rider or (2) Driver? \");\n",
-        "        if (type != 1 && type != 2) {\n",
-        "            System.out.println(\"Invalid selection.\");\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        int id = readInt(\"Enter ID: \");\n",
-        "        IPerson person = (type == 1) ? system.searchRiderById(id) : system.searchDriverById(id);\n",
-        "        if (person == null) {\n",
-        "            System.out.println(\"Person not found.\");\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        IBST<ITimeSlot, IRide> schedule = person.getSchedule();\n",
-        "        if (schedule == null || schedule.empty()) {\n",
-        "            System.out.println(\"No results.\");\n",
-        "        } else {\n",
-        "            printLinkedList(schedule.inOrder());\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // 6. Show size, height, and smallest possible height of all nine indexes\n",
-        "    private static void showIndexStats(IRideSharingSystem system) {\n",
-        "        System.out.printf(\"%-26s | %-6s | %-6s | %-15s%n\", \"Index Name\", \"Size\", \"Height\", \"Min Height\");\n",
-        "        System.out.println(\"----------------------------------------------------------------\");\n",
-        "        for (IndexName idx : IndexName.values()) {\n",
-        "            int size = system.indexSize(idx);\n",
-        "            int height = system.indexHeight(idx);\n",
-        "            int minHeight = (size == 0) ? 0 : (int) Math.ceil(Math.log(size + 1) / Math.log(2));\n",
-        "            System.out.printf(\"%-26s | %-6d | %-6d | %-15d%n\", idx.name(), size, height, minHeight);\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // 7. Add a rider\n",
-        "    private static void addRider(IRideSharingSystem system) {\n",
-        "        try {\n",
-        "            int id = readInt(\"Enter Rider ID: \");\n",
-        "            System.out.print(\"Enter full name: \");\n",
-        "            String name = scanner.nextLine().trim();\n",
-        "            System.out.print(\"Enter email: \");\n",
-        "            String email = scanner.nextLine().trim();\n",
-        "            System.out.print(\"Enter phone number (10 digits): \");\n",
-        "            String phone = scanner.nextLine().trim();\n",
-        "            System.out.print(\"Enter home city: \");\n",
-        "            String city = scanner.nextLine().trim();\n",
-        "\n",
-        "            IRider rider = new Rider(id, name, email, phone, city);\n",
-        "            if (system.addRider(rider)) {\n",
-        "                System.out.println(\"Rider added successfully.\");\n",
-        "            } else {\n",
-        "                System.out.println(\"Failed to add rider (ID may already exist).\");\n",
-        "            }\n",
-        "        } catch (IllegalArgumentException e) {\n",
-        "            System.out.println(\"Invalid input: \" + e.getMessage());\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // 8. List the rides whose pickup time falls in a given range\n",
-        "    private static void searchRidesByTimeRange(IRideSharingSystem system) {\n",
-        "        IDateTime from = readDateTime(\"Enter start date/time (MM/DD/YYYY HH:MM, 0 to return): \");\n",
-        "        if (from == null) {\n",
-        "            return;\n",
-        "        }\n",
-        "        IDateTime to = readDateTime(\"Enter end date/time (MM/DD/YYYY HH:MM, 0 to return): \");\n",
-        "        if (to == null) {\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        printLinkedList(system.searchRidesByPickupTimeRange(from, to));\n",
-        "    }\n",
-        "\n",
-        "    // 9. Find available drivers of a vehicle type for a time slot\n",
-        "    private static void findAvailableDrivers(IRideSharingSystem system) {\n",
-        "        VehicleType vehicleType = readVehicleType();\n",
-        "        if (vehicleType == null) {\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        ITimeSlot slot = readTimeSlot();\n",
-        "        if (slot == null) {\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        LinkedList<IDriver> drivers = system.findAvailableDrivers(slot, vehicleType);\n",
-        "        printLinkedList(drivers);\n",
-        "    }\n",
-        "\n",
-        "    // 10. Add a private or shared ride\n",
-        "    private static void addRide(IRideSharingSystem system) {\n",
-        "        int type = readInt(\"Ride type: (1) Private or (2) Shared? \");\n",
-        "        if (type != 1 && type != 2) {\n",
-        "            System.out.println(\"Invalid ride type.\");\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        System.out.print(\"Enter pickup location: \");\n",
-        "        String pickup = scanner.nextLine().trim();\n",
-        "        System.out.print(\"Enter drop-off location: \");\n",
-        "        String dropoff = scanner.nextLine().trim();\n",
-        "\n",
-        "        ITimeSlot slot = readTimeSlot();\n",
-        "        if (slot == null) {\n",
-        "            return;\n",
-        "        }\n",
-        "\n",
-        "        int driverId = readInt(\"Enter Driver ID: \");\n",
-        "        int rideId;\n",
-        "\n",
-        "        if (type == 1) {\n",
-        "            int riderId = readInt(\"Enter Rider ID: \");\n",
-        "            rideId = system.schedulePrivateRide(pickup, dropoff, slot, riderId, driverId);\n",
-        "        } else {\n",
-        "            int count = readInt(\"Enter number of riders (at least 2): \");\n",
-        "            if (count < 2) {\n",
-        "                System.out.println(\"A shared ride requires at least 2 riders.\");\n",
-        "                return;\n",
-        "            }\n",
-        "            int[] riderIds = new int[count];\n",
-        "            for (int i = 0; i < count; i++) {\n",
-        "                riderIds[i] = readInt(\"Enter Rider #\" + (i + 1) + \" ID: \");\n",
-        "            }\n",
-        "            rideId = system.scheduleSharedRide(pickup, dropoff, slot, riderIds, driverId);\n",
-        "        }\n",
-        "\n",
-        "        if (rideId != -1) {\n",
-        "            System.out.println(\"Ride scheduled successfully! Assigned Ride ID: \" + rideId);\n",
-        "        } else {\n",
-        "            System.out.println(\"Failed to schedule ride (check IDs, duplicates, or time conflicts).\");\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // 11. Cancel a ride\n",
-        "    private static void cancelRide(IRideSharingSystem system) {\n",
-        "        int rideId = readInt(\"Enter Ride ID to cancel: \");\n",
-        "        if (system.cancelRide(rideId)) {\n",
-        "            System.out.println(\"Ride \" + rideId + \" cancelled successfully.\");\n",
-        "        } else {\n",
-        "            System.out.println(\"Failed to cancel ride (Ride ID not found).\");\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // 12. Remove a rider\n",
-        "    private static void removeRider(IRideSharingSystem system) {\n",
-        "        int riderId = readInt(\"Enter Rider ID to remove: \");\n",
-        "        if (system.removeRider(riderId)) {\n",
-        "            System.out.println(\"Rider \" + riderId + \" removed successfully.\");\n",
-        "        } else {\n",
-        "            System.out.println(\"Failed to remove rider (Rider ID not found).\");\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // ==================== Input and output helpers ====================\n",
-        "\n",
-        "    // Prints one item per line, or a message if the list is empty\n",
-        "    private static <T> void printLinkedList(LinkedList<T> list) {\n",
-        "        if (list == null || list.empty()) {\n",
-        "            System.out.println(\"No results.\");\n",
-        "            return;\n",
-        "        }\n",
-        "        list.findFirst();\n",
-        "        while (!list.last()) {\n",
-        "            System.out.println(list.retrieve());\n",
-        "            list.findNext();\n",
-        "        }\n",
-        "        System.out.println(list.retrieve());\n",
-        "    }\n",
-        "\n",
-        "    // Keeps asking until the user enters a valid integer\n",
-        "    private static int readInt(String prompt) {\n",
-        "        while (true) {\n",
-        "            System.out.print(prompt);\n",
-        "            String line = scanner.nextLine().trim();\n",
-        "            try {\n",
-        "                return Integer.parseInt(line);\n",
-        "            } catch (NumberFormatException e) {\n",
-        "                System.out.println(\"Invalid integer. Please try again.\");\n",
-        "            }\n",
-        "        }\n",
-        "    }\n",
-        "\n",
-        "    // Reads one date/time and repeats the question until the input is valid.\n",
-        "// Returns null if the user enters 0 to return to the menu.\n",
-        "private static IDateTime readDateTime(String prompt) {\n",
-        "    while (true) {\n",
-        "        System.out.print(prompt);\n",
-        "        String input = scanner.nextLine().trim();\n",
-        "\n",
-        "        if (input.equals(\"0\")) {\n",
-        "            return null;\n",
-        "        }\n",
-        "\n",
-        "        try {\n",
-        "            // Expected format: MM/DD/YYYY HH:MM\n",
-        "            String[] parts = input.split(\"\\\\s+\");\n",
-        "            if (parts.length != 2) {\n",
-        "                throw new IllegalArgumentException();\n",
-        "            }\n",
-        "            String[] date = parts[0].split(\"/\");\n",
-        "            String[] time = parts[1].split(\":\");\n",
-        "            if (date.length != 3 || time.length != 2) {\n",
-        "                throw new IllegalArgumentException();\n",
-        "            }\n",
-        "\n",
-        "            int month = Integer.parseInt(date[0]);\n",
-        "            int day = Integer.parseInt(date[1]);\n",
-        "            int year = Integer.parseInt(date[2]);\n",
-        "            int hour = Integer.parseInt(time[0]);\n",
-        "            int minute = Integer.parseInt(time[1]);\n",
-        "\n",
-        "            return new DateTime(year, month, day, hour, minute);\n",
-        "        } catch (IllegalArgumentException e) {\n",
-        "            System.out.println(\"Invalid date/time. Try again, or enter 0 to return to the menu.\");\n",
-        "        }\n",
-        "    }\n",
-        "}\n",
-        "\n",
-        "// Reads the pickup and drop-off date/times and repeats both questions\n",
-        "// until the pickup is before the drop-off.\n",
-        "// Returns null if the user enters 0 to return to the menu.\n",
-        "private static ITimeSlot readTimeSlot() {\n",
-        "    while (true) {\n",
-        "        IDateTime start = readDateTime(\"Enter pickup date/time (MM/DD/YYYY HH:MM, 0 to return): \");\n",
-        "        if (start == null) {\n",
-        "            return null;\n",
-        "        }\n",
-        "        IDateTime end = readDateTime(\"Enter drop-off date/time (MM/DD/YYYY HH:MM, 0 to return): \");\n",
-        "        if (end == null) {\n",
-        "            return null;\n",
-        "        }\n",
-        "\n",
-        "        try {\n",
-        "            return new TimeSlot(start, end);\n",
-        "        } catch (IllegalArgumentException e) {\n",
-        "            System.out.println(\"Drop-off must be after pickup. Please try again.\");\n",
-        "        }\n",
-        "    }\n",
-        "}\n",
-        "\n",
-        "    // Reads a vehicle type; returns null if it does not exist\n",
-        "    private static VehicleType readVehicleType() {\n",
-        "        System.out.println(\"Available Vehicle Types: SEDAN, LUXURY_SEDAN, SUV, VAN\");\n",
-        "        System.out.print(\"Enter vehicle type: \");\n",
-        "        String input = scanner.nextLine().trim().toUpperCase();\n",
-        "        try {\n",
-        "            return VehicleType.valueOf(input);\n",
-        "        } catch (IllegalArgumentException e) {\n",
-        "            System.out.println(\"Invalid vehicle type.\");\n",
-        "            return null;\n",
-        "        }\n",
-        "    }\n",
-        "}"
-      ],
-      "metadata": {
-        "id": "KjffIwWrb9h3"
-      },
-      "execution_count": null,
-      "outputs": []
+
+    private static void printMenu() {
+        System.out.println("\n==================== COMMAND-LINE MENU ====================");
+        System.out.println("1. List all riders");
+        System.out.println("2. Search for a rider by ID + key comparisons");
+        System.out.println("3. Search for riders by home city");
+        System.out.println("4. List all rides alphabetically by pickup location");
+        System.out.println("5. Show rider or driver schedule");
+        System.out.println("6. Show index sizes and heights");
+        System.out.println("7. Add a rider");
+        System.out.println("8. Search rides by pickup time range");
+        System.out.println("9. Find available drivers");
+        System.out.println("10. Add a private or shared ride");
+        System.out.println("11. Cancel a ride");
+        System.out.println("12. Remove a rider");
+        System.out.println("0. Exit the program");
+        System.out.println("===========================================================");
     }
-  ]
+
+    // 1. List all riders
+    private static void listAllRiders(IRideSharingSystem system) {
+        LinkedList<IRider> riders = system.getAllRiders();
+        printLinkedList(riders);
+    }
+
+    // 2. Search for a rider by ID and show the number of key comparisons
+    private static void searchRiderById(IRideSharingSystem system) {
+        int id = readInt("Enter Rider ID: ");
+        IRider rider = system.searchRiderById(id);
+        int comparisons = system.nbKeyCompRiderById(id);
+
+        if (rider != null) {
+            System.out.println(rider);
+        } else {
+            System.out.println("No rider found with ID " + id + ".");
+        }
+        System.out.println("Key comparisons: " + comparisons);
+    }
+
+    // 3. Search for riders by home city
+    private static void searchRidersByHomeCity(IRideSharingSystem system) {
+        System.out.print("Enter home city: ");
+        String city = scanner.nextLine().trim();
+        LinkedList<IRider> riders = system.searchRidersByHomeCity(city);
+        printLinkedList(riders);
+    }
+
+    // 4. List all rides alphabetically by pickup location
+    private static void listAllRidesAlphabetically(IRideSharingSystem system) {
+        LinkedList<IRide> rides = system.getAllRidesAlphabetically();
+        printLinkedList(rides);
+    }
+
+    // 5. Show the schedule of a rider or a driver in time order
+    private static void showSchedule(IRideSharingSystem system) {
+        int type = readInt("Show schedule for (1) Rider or (2) Driver? ");
+        if (type != 1 && type != 2) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+
+        int id = readInt("Enter ID: ");
+        IPerson person = (type == 1) ? system.searchRiderById(id) : system.searchDriverById(id);
+        if (person == null) {
+            System.out.println("Person not found.");
+            return;
+        }
+
+        IBST<ITimeSlot, IRide> schedule = person.getSchedule();
+        if (schedule == null || schedule.empty()) {
+            System.out.println("No results.");
+        } else {
+            printLinkedList(schedule.inOrder());
+        }
+    }
+
+    // 6. Show size, height, and smallest possible height of all nine indexes
+    private static void showIndexStats(IRideSharingSystem system) {
+        System.out.printf("%-26s | %-6s | %-6s | %-15s%n", "Index Name", "Size", "Height", "Min Height");
+        System.out.println("----------------------------------------------------------------");
+        for (IndexName idx : IndexName.values()) {
+            int size = system.indexSize(idx);
+            int height = system.indexHeight(idx);
+            int minHeight = (size == 0) ? 0 : (int) Math.ceil(Math.log(size + 1) / Math.log(2));
+            System.out.printf("%-26s | %-6d | %-6d | %-15d%n", idx.name(), size, height, minHeight);
+        }
+    }
+
+    // 7. Add a rider
+    private static void addRider(IRideSharingSystem system) {
+        try {
+            int id = readInt("Enter Rider ID: ");
+            System.out.print("Enter full name: ");
+            String name = scanner.nextLine().trim();
+            System.out.print("Enter email: ");
+            String email = scanner.nextLine().trim();
+            System.out.print("Enter phone number (10 digits): ");
+            String phone = scanner.nextLine().trim();
+            System.out.print("Enter home city: ");
+            String city = scanner.nextLine().trim();
+
+            IRider rider = new Rider(id, name, email, phone, city);
+            if (system.addRider(rider)) {
+                System.out.println("Rider added successfully.");
+            } else {
+                System.out.println("Failed to add rider (ID may already exist).");
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid input: " + e.getMessage());
+        }
+    }
+
+    // 8. List the rides whose pickup time falls in a given range
+    private static void searchRidesByTimeRange(IRideSharingSystem system) {
+        IDateTime from = readDateTime("Enter start date/time (MM/DD/YYYY HH:MM, 0 to return): ");
+        if (from == null) {
+            return;
+        }
+        IDateTime to = readDateTime("Enter end date/time (MM/DD/YYYY HH:MM, 0 to return): ");
+        if (to == null) {
+            return;
+        }
+
+        printLinkedList(system.searchRidesByPickupTimeRange(from, to));
+    }
+
+    // 9. Find available drivers of a vehicle type for a time slot
+    private static void findAvailableDrivers(IRideSharingSystem system) {
+        VehicleType vehicleType = readVehicleType();
+        if (vehicleType == null) {
+            return;
+        }
+
+        ITimeSlot slot = readTimeSlot();
+        if (slot == null) {
+            return;
+        }
+
+        LinkedList<IDriver> drivers = system.findAvailableDrivers(slot, vehicleType);
+        printLinkedList(drivers);
+    }
+
+    // 10. Add a private or shared ride
+    private static void addRide(IRideSharingSystem system) {
+        int type = readInt("Ride type: (1) Private or (2) Shared? ");
+        if (type != 1 && type != 2) {
+            System.out.println("Invalid ride type.");
+            return;
+        }
+
+        System.out.print("Enter pickup location: ");
+        String pickup = scanner.nextLine().trim();
+        System.out.print("Enter drop-off location: ");
+        String dropoff = scanner.nextLine().trim();
+
+        ITimeSlot slot = readTimeSlot();
+        if (slot == null) {
+            return;
+        }
+
+        int driverId = readInt("Enter Driver ID: ");
+        int rideId;
+
+        if (type == 1) {
+            int riderId = readInt("Enter Rider ID: ");
+            rideId = system.schedulePrivateRide(pickup, dropoff, slot, riderId, driverId);
+        } else {
+            int count = readInt("Enter number of riders (at least 2): ");
+            if (count < 2) {
+                System.out.println("A shared ride requires at least 2 riders.");
+                return;
+            }
+            int[] riderIds = new int[count];
+            for (int i = 0; i < count; i++) {
+                riderIds[i] = readInt("Enter Rider #" + (i + 1) + " ID: ");
+            }
+            rideId = system.scheduleSharedRide(pickup, dropoff, slot, riderIds, driverId);
+        }
+
+        if (rideId != -1) {
+            System.out.println("Ride scheduled successfully! Assigned Ride ID: " + rideId);
+        } else {
+            System.out.println("Failed to schedule ride (check IDs, duplicates, or time conflicts).");
+        }
+    }
+
+    // 11. Cancel a ride
+    private static void cancelRide(IRideSharingSystem system) {
+        int rideId = readInt("Enter Ride ID to cancel: ");
+        if (system.cancelRide(rideId)) {
+            System.out.println("Ride " + rideId + " cancelled successfully.");
+        } else {
+            System.out.println("Failed to cancel ride (Ride ID not found).");
+        }
+    }
+
+    // 12. Remove a rider
+    private static void removeRider(IRideSharingSystem system) {
+        int riderId = readInt("Enter Rider ID to remove: ");
+        if (system.removeRider(riderId)) {
+            System.out.println("Rider " + riderId + " removed successfully.");
+        } else {
+            System.out.println("Failed to remove rider (Rider ID not found).");
+        }
+    }
+
+    // ==================== Input and output helpers ====================
+
+    // Prints one item per line, or a message if the list is empty
+    private static <T> void printLinkedList(LinkedList<T> list) {
+        if (list == null || list.empty()) {
+            System.out.println("No results.");
+            return;
+        }
+        list.findFirst();
+        while (!list.last()) {
+            System.out.println(list.retrieve());
+            list.findNext();
+        }
+        System.out.println(list.retrieve());
+    }
+
+    // Keeps asking until the user enters a valid integer
+    private static int readInt(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            try {
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid integer. Please try again.");
+            }
+        }
+    }
+
+    // Reads one date/time and repeats the question until the input is valid.
+// Returns null if the user enters 0 to return to the menu.
+private static IDateTime readDateTime(String prompt) {
+    while (true) {
+        System.out.print(prompt);
+        String input = scanner.nextLine().trim();
+
+        if (input.equals("0")) {
+            return null;
+        }
+
+        try {
+            // Expected format: MM/DD/YYYY HH:MM
+            String[] parts = input.split("\\s+");
+            if (parts.length != 2) {
+                throw new IllegalArgumentException();
+            }
+            String[] date = parts[0].split("/");
+            String[] time = parts[1].split(":");
+            if (date.length != 3 || time.length != 2) {
+                throw new IllegalArgumentException();
+            }
+
+            int month = Integer.parseInt(date[0]);
+            int day = Integer.parseInt(date[1]);
+            int year = Integer.parseInt(date[2]);
+            int hour = Integer.parseInt(time[0]);
+            int minute = Integer.parseInt(time[1]);
+
+            return new DateTime(year, month, day, hour, minute);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid date/time. Try again, or enter 0 to return to the menu.");
+        }
+    }
+}
+
+// Reads the pickup and drop-off date/times and repeats both questions
+// until the pickup is before the drop-off.
+// Returns null if the user enters 0 to return to the menu.
+private static ITimeSlot readTimeSlot() {
+    while (true) {
+        IDateTime start = readDateTime("Enter pickup date/time (MM/DD/YYYY HH:MM, 0 to return): ");
+        if (start == null) {
+            return null;
+        }
+        IDateTime end = readDateTime("Enter drop-off date/time (MM/DD/YYYY HH:MM, 0 to return): ");
+        if (end == null) {
+            return null;
+        }
+
+        try {
+            return new TimeSlot(start, end);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Drop-off must be after pickup. Please try again.");
+        }
+    }
+}
+
+    // Reads a vehicle type; returns null if it does not exist
+    private static VehicleType readVehicleType() {
+        System.out.println("Available Vehicle Types: SEDAN, LUXURY_SEDAN, SUV, VAN");
+        System.out.print("Enter vehicle type: ");
+        String input = scanner.nextLine().trim().toUpperCase();
+        try {
+            return VehicleType.valueOf(input);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid vehicle type.");
+            return null;
+        }
+    }
 }
