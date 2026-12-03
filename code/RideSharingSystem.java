@@ -129,6 +129,9 @@ public class RideSharingSystem implements IRideSharingSystem {
     public int indexHeight(IndexName index) { return getIndex(index).height(); }
 
     public int loadRidersFromCSV(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return -1;
+        }
         int count = 0;
         try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
             String line;
@@ -143,6 +146,9 @@ public class RideSharingSystem implements IRideSharingSystem {
         return count;
     }
     public int loadDriversFromCSV(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return -1;
+        }
         int count = 0;
         try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
             String line;
@@ -187,8 +193,8 @@ public class RideSharingSystem implements IRideSharingSystem {
 
                 // A bad line is skipped without stopping the loading
                 try {
-                    String[] parts = line.split(",");
-                    if (parts.length < 7) {
+                    String[] parts = line.split(",", -1);
+                    if (parts.length != 7) {
                         continue;
                     }
 
