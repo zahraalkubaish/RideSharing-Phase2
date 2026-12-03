@@ -413,13 +413,13 @@ public class RideSharingSystem implements IRideSharingSystem {
      */
     @Override
     public LinkedList<IRide> searchRidesByRiderName(String riderName) {
-        if (riderName == null || riderName.trim().isEmpty()) {
+        if (riderName == null ) {
             return new LinkedList<IRide>();
         }
 
         // Temporary BST keyed by ride ID: removes duplicates and keeps the order
         BST<Integer, IRide> uniqueSortedRides = new BST<Integer, IRide>();
-        LinkedList<IRider> matchingRiders = searchRidersByName(riderName.trim());
+        LinkedList<IRider> matchingRiders = searchRidersByName(riderName);
 
         if (matchingRiders != null && !matchingRiders.empty()) {
             matchingRiders.findFirst();
